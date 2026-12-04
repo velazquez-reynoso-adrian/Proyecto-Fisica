@@ -55,6 +55,11 @@ const Salon = (() => {
 
   let objetos = []; // bancas, sillas, escritorio (se ordenan por profundidad)
 
+  // Lugares donde se sientan los alumnos (centro de cada silla) — los usa la Fase 3
+  const lugares = [];
+  // Punto de entrada/salida, justo adentro de la puerta
+  const entrada = { x: 0.5, y: 9.3 };
+
   // =================================================================
   //  Utilidades
   // =================================================================
@@ -123,12 +128,14 @@ const Salon = (() => {
 
   function init() {
     objetos = [];
+    lugares.length = 0;
 
     // 4 filas × 4 bancas = 16 lugares (miran hacia el pizarrón)
     const columnas = [1.7, 4.4, 7.1, 9.8];
     const filas    = [3.5, 5.4, 7.3, 9.2];
     filas.forEach((y) => {
       columnas.forEach((x) => {
+        lugares.push({ x: x + 0.65, y: y + 1.1 });
         objetos.push({ prof: x + y + 0.7, dibujar: (ctx) => banca(ctx, x, y) });
         objetos.push({ prof: x + y + 1.9, dibujar: (ctx) => silla(ctx, x + 0.35, y + 0.85, false) });
       });
@@ -371,34 +378,85 @@ const Salon = (() => {
     caja(ctx, x, y, z, w, d, 4, color);
   }
 
-  // Zonas punteadas donde se instalará el sensor (Fase 1)
-  function zonas(ctx, t) {
+  // Zonas punteadas donde se instalará el sensor (solo se ven en la Fase 1
+  // mientras falten piezas por colocar)
+  function zonas(ctx, t, sensor) {
     const pulso = 0.55 + 0.35 * Math.sin(t / 400);
-    const zt = zonasSensor.techo;
-    const x1 = zt.x - zt.ancho / 2, x2 = zt.x + zt.ancho / 2;
-    const y1 = zt.y - zt.fondo / 2, y2 = zt.y + zt.fondo / 2;
+    const faltaTecho  = !(sensor.base && sensor.dielectrico && sensor.superior);
+    const faltaFuente = !sensor.fuente;
 
     ctx.save();
     ctx.setLineDash([6, 5]);
     ctx.lineWidth = 2;
-    ctx.strokeStyle = `rgba(0, 90, 156, ${pulso})`;
-    poligono(ctx, [[x1, y1, zt.z], [x2, y1, zt.z], [x2, y2, zt.z], [x1, y2, zt.z]], `rgba(0, 90, 156, ${0.12 * pulso})`, `rgba(0, 90, 156, ${pulso})`);
 
+    const zt = zonasSensor.techo;
+    if (faltaTecho) {
+      const x1 = zt.x - zt.ancho / 2, x2 = zt.x + zt.ancho / 2;
+      const y1 = zt.y - zt.fondo / 2, y2 = zt.y + zt.fondo / 2;
+      poligono(ctx, [[x1, y1, zt.z], [x2, y1, zt.z], [x2, y2, zt.z], [x1, y2, zt.z]], `rgba(0, 90, 156, ${0.12 * pulso})`, `rgba(0, 90, 156, ${pulso})`);
+    }
     const zf = zonasSensor.fuente;
-    poligono(ctx, [[zf.x1, 0, zf.z1], [zf.x2, 0, zf.z1], [zf.x2, 0, zf.z2], [zf.x1, 0, zf.z2]], `rgba(108, 29, 69, ${0.1 * pulso})`, `rgba(108, 29, 69, ${pulso})`);
+    if (faltaFuente) {
+      poligono(ctx, [[zf.x1, 0, zf.z1], [zf.x2, 0, zf.z1], [zf.x2, 0, zf.z2], [zf.x1, 0, zf.z2]], `rgba(108, 29, 69, ${0.1 * pulso})`, `rgba(108, 29, 69, ${pulso})`);
+    }
     ctx.restore();
 
     // Etiquetas
     ctx.font = '600 11px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    const p = iso(zt.x, zt.y, zt.z + 14);
-    etiqueta(ctx, p.x, p.y, zt.nombre, '#005A9C');
-    sobreParedFondo(ctx, (c) => {
-      c.textAlign = 'center';
-      c.font = '600 10px "Segoe UI", sans-serif';
-      c.fillStyle = `rgba(108, 29, 69, ${0.6 + 0.4 * pulso})`;
-      c.fillText(zf.nombre, ((zf.x1 + zf.x2) / 2) * U, -(zf.z1 + zf.z2) / 2 + 4);
-    });
+    if (faltaTecho) {
+      const p = iso(zt.x, zt.y, zt.z + 14);
+      etiqueta(ctx, p.x, p.y, zt.nombre, '#005A9C');
+    }
+    if (faltaFuente) {
+      sobreParedFondo(ctx, (c) => {
+        c.textAlign = 'center';
+        c.font = '600 10px "Segoe UI", sans-serif';
+        c.fillStyle = `rgba(108, 29, 69, ${0.6 + 0.4 * pulso})`;
+        c.fillText(zf.nombre, ((zf.x1 + zf.x2) / 2) * U, -(zf.z1 + zf.z2) / 2 + 4);
+      });
+    }
+  }
+
+  // Sensor armado: se dibuja según las piezas que ya se colocaron
+  // (estado.sensor lo llena la Fase 1)
+  function sensorArmado(ctx, sensor) {
+    const zt = zonasSensor.techo;
+    const w = 1.4, d = 1.0, x = zt.x - w / 2, y = zt.y - d / 2;
+    const completo = sensor.base && sensor.dielectrico && sensor.superior && sensor.fuente;
+
+    // Fuente de voltaje en la pared del fondo
+    const zf = zonasSensor.fuente;
+    if (sensor.fuente) {
+      caja(ctx, zf.x1 + 0.2, 0, zf.z1 + 4, zf.x2 - zf.x1 - 0.4, 0.35, zf.z2 - zf.z1 - 8, '#2b3445');
+      const led = iso(zf.x2 - 0.45, 0.35, zf.z2 - 14);
+      ctx.beginPath(); ctx.arc(led.x, led.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = completo ? '#3ddc84' : '#f2c94c'; ctx.fill();
+    }
+
+    // Cables por el techo (color guinda)
+    const cable = (puntos, punteado) => {
+      ctx.save();
+      ctx.strokeStyle = C.guinda;
+      ctx.lineWidth = 2;
+      if (punteado) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      puntos.forEach(([px, py, pz], i) => { const p = iso(px, py, pz); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+      ctx.stroke();
+      ctx.restore();
+    };
+    const cx = zf.x2 - 0.15; // sube por un lado para no tapar el reloj
+    if (sensor.fuente && sensor.base) {
+      cable([[cx, 0.2, zf.z2 - 4], [cx, 0.2, ALTO - 3], [cx, zt.y, ALTO - 3], [zt.x, zt.y, ALTO - 3]], false);
+    }
+    if (completo) {
+      luminarias.forEach((l) => cable([[zt.x, zt.y, ALTO - 3], [l.x, zt.y, ALTO - 3], [l.x, l.y, ALTO - 3]], true));
+    }
+
+    // Placas y dieléctrico (la base va pegada al techo)
+    if (sensor.base)        caja(ctx, x, y, ALTO - 10, w, d, 3, '#9aa7b8');
+    if (sensor.dielectrico) caja(ctx, x + 0.05, y + 0.05, ALTO - 17, w - 0.1, d - 0.1, 7, '#f4d58d');
+    if (sensor.superior)    caja(ctx, x, y, ALTO - 20, w, d, 3, '#b8c2cf');
   }
 
   function etiqueta(ctx, x, y, texto, color) {
@@ -416,7 +474,10 @@ const Salon = (() => {
   // =================================================================
   //  estado.nivelLuz: 0 (apagado) a 1 (encendido)
   //  estado.minutos:  minutos desde medianoche (para el reloj)
-  function dibujar(ctx, estado, dpr, t) {
+  //  fase: el objeto de la fase activa (Fase1, Fase2 o Fase3). Sus funciones
+  //        opcionales dibujarPiso / objetosSalon / dibujarMundo se dibujan
+  //        aquí en coordenadas del mundo (usen Salon.iso, Salon.caja, ...)
+  function dibujar(ctx, estado, dpr, t, fase = {}) {
     const nivel = estado.nivelLuz;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -426,6 +487,7 @@ const Salon = (() => {
     piso(ctx);
     luzDeDia(ctx, 0.35);
     luminarias.forEach((l) => brilloPiso(ctx, l.x, l.y, nivel));
+    if (fase.dibujarPiso) { ctx.save(); fase.dibujarPiso(ctx); ctx.restore(); }
 
     // 2) Paredes y lo que va pegado a ellas
     paredes(ctx);
@@ -435,8 +497,13 @@ const Salon = (() => {
     ventana(ctx);
     puerta(ctx);
 
-    // 3) Muebles ordenados de atrás hacia adelante
-    objetos.forEach((o) => o.dibujar(ctx));
+    // 3) Muebles + objetos de la fase (alumnos) ordenados de atrás hacia adelante
+    let lista = objetos;
+    if (fase.objetosSalon) {
+      const extra = fase.objetosSalon().map((o) => ({ prof: o.x + o.y, dibujar: o.dibujar }));
+      lista = objetos.concat(extra).sort((a, b) => a.prof - b.prof);
+    }
+    lista.forEach((o) => { ctx.save(); o.dibujar(ctx); ctx.restore(); });
 
     // 4) Oscurecimiento cuando las luces se apagan
     const oscuridad = 0.62 * (1 - nivel);
@@ -449,15 +516,19 @@ const Salon = (() => {
       luzDeDia(ctx, 0.07 * (1 - nivel));
     }
 
-    // 5) Lámparas y zonas del sensor (encima de todo)
+    // 5) Sensor, lámparas y zonas punteadas (encima de todo)
+    sensorArmado(ctx, estado.sensor);
     luminarias.forEach((l) => lampara(ctx, l, nivel));
-    zonas(ctx, t);
+    if (estado.fase === 1) zonas(ctx, t, estado.sensor);
+    if (fase.dibujarMundo) { ctx.save(); fase.dibujarMundo(ctx); ctx.restore(); }
   }
 
   // Lo que pueden usar los otros archivos
   return {
-    init, ajustar, dibujar, iso, aPantalla,
-    luminarias, zonasSensor,
+    init, ajustar, dibujar,
+    iso, aPantalla, caja, poligono, tono,   // utilidades de dibujo
+    luminarias, zonasSensor, lugares, puerta: entrada,
+    escala: () => cam.escala,
     POTENCIA_LAMPARA,
     POTENCIA_TOTAL: POTENCIA_LAMPARA * luminarias.length, // 216 W
     ANCHO, FONDO, ALTO,

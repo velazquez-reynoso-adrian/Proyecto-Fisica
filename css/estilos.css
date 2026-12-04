@@ -58,13 +58,23 @@ html, body {
 
 .controles { display: flex; align-items: center; gap: 10px; }
 
-.etiqueta-fase {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--texto-suave);
+/* ===== Pestañas de fases ===== */
+.pestanas { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+
+.pestana {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
   color: var(--texto-suave);
+  background: transparent;
 }
+.pestana:hover:not(:disabled) { color: var(--texto); }
+.pestana.activa { color: #fff; background: var(--azul-escom); }
+.pestana:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .btn {
   font: inherit;
@@ -82,18 +92,52 @@ html, body {
 .btn:active { transform: scale(0.96); }
 .btn.apagado { background: #3a4658; }
 
-.nota {
+.btn[hidden] { display: none; }
+
+/* ===== Capa de controles de cada fase =====
+   #ui-fase cubre la pantalla pero deja pasar los clics al canvas;
+   solo los paneles dentro de ella reciben clics. */
+#ui-fase {
   position: fixed;
-  bottom: 10px; left: 0; right: 0;
-  text-align: center;
-  font-size: 12px;
-  color: var(--texto-suave);
+  inset: 64px 0 0 0;
+  z-index: 5;
   pointer-events: none;
 }
+#ui-fase > * { pointer-events: auto; }
 
-/* Pantallas chicas (celular) */
+/* Panel semitransparente reutilizable: <div class="panel panel-der">…</div> */
+.panel {
+  position: absolute;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(15, 27, 45, 0.82);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+}
+.panel h2 { font-size: 15px; margin-bottom: 8px; }
+.panel p  { color: var(--texto-suave); line-height: 1.45; }
+
+.panel-izq   { top: 14px; left: 14px; width: 280px; }
+.panel-der   { top: 14px; right: 14px; width: 300px; }
+.panel-abajo { bottom: 14px; left: 50%; transform: translateX(-50%); }
+
+/* Panel de aviso de fase pendiente (se borra cuando se programe la fase) */
+.panel-pendiente { border-left: 4px solid var(--guinda); max-width: 340px; }
+.panel-pendiente ul { margin: 8px 0 0 18px; color: var(--texto-suave); line-height: 1.5; }
+
+/* Sliders */
+.panel label { display: block; margin-top: 10px; font-weight: 600; }
+.panel input[type="range"] { width: 100%; accent-color: var(--guinda); }
+
+/* Pantallas medianas y chicas */
+@media (max-width: 900px) {
+  .titulo p { display: none; }
+}
 @media (max-width: 600px) {
-  .titulo p, .etiqueta-fase { display: none; }
-  .titulo h1 { font-size: 15px; }
-  .barra { padding: 8px 12px; }
+  .titulo { display: none; }
+  .barra { padding: 8px 10px; }
+  .pestana { padding: 6px 8px; font-size: 12px; }
+  .panel-izq, .panel-der { left: 10px; right: 10px; width: auto; }
 }

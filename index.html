@@ -18,18 +18,24 @@
       </div>
     </div>
 
+    <nav class="pestanas">
+      <button class="pestana" data-fase="1">1 · Armado</button>
+      <button class="pestana" data-fase="2">2 · Calibración</button>
+      <button class="pestana" data-fase="3">3 · Jornada</button>
+    </nav>
+
     <div class="controles">
-      <span class="etiqueta-fase">Salón base</span>
-      <!-- BOTÓN TEMPORAL: solo para probar el oscurecimiento.
-           Se quita cuando el sensor controle las luces (Fase 3). -->
+      <!-- BOTÓN TEMPORAL: para probar luces. Se oculta solo en la Fase 3. -->
       <button id="btnLuces" class="btn">💡 Luces: ON</button>
     </div>
   </header>
 
-  <!-- Lienzo donde se dibuja todo el juego -->
+  <!-- Lienzo donde se dibuja el salón -->
   <canvas id="lienzo"></canvas>
 
-  <p class="nota">Botón temporal de prueba · después las luces las controla el sensor</p>
+  <!-- Aquí cada fase mete sus botones, sliders y paneles.
+       main.js lo vacía al cambiar de fase. -->
+  <div id="ui-fase"></div>
 
   <!-- Orden de carga: primero el salón, luego las fases y main.js al final -->
   <script src="js/salon.js"></script>
