@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sensor Capacitivo de Presencia · ESCOM 1BM2</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+  <!-- Barra superior -->
+  <header class="barra">
+    <div class="titulo">
+      <span class="logo">⚡</span>
+      <div>
+        <h1>Sensor Capacitivo de Presencia</h1>
+        <p>Mecánica y Electromagnetismo · ESCOM IPN · Grupo 1BM2</p>
+      </div>
+    </div>
+
+    <div class="controles">
+      <span class="etiqueta-fase">Salón base</span>
+      <!-- BOTÓN TEMPORAL: solo para probar el oscurecimiento.
+           Se quita cuando el sensor controle las luces (Fase 3). -->
+      <button id="btnLuces" class="btn">💡 Luces: ON</button>
+    </div>
+  </header>
+
+  <!-- Lienzo donde se dibuja todo el juego -->
+  <canvas id="lienzo"></canvas>
+
+  <p class="nota">Botón temporal de prueba · después las luces las controla el sensor</p>
+
+  <!-- Orden de carga: primero el salón, luego las fases y main.js al final -->
+  <script src="js/salon.js"></script>
+  <script src="js/fase1.js"></script>
+  <script src="js/fase2.js"></script>
+  <script src="js/fase3.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
